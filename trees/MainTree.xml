@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <!-- ============ TOP LEVEL ============ -->
+  <BehaviorTree ID="MainTree">
+    <Fallback>
+      <Sequence>
+        <RetryUntilSuccessful num_attempts="3">
+          <SubTree ID="RunPickPlaceMission" _autoremap="true" />
+        </RetryUntilSuccessful>
+        <SubTree ID="MoveToHomePhase" _autoremap="true" />
+      </Sequence>
+      <!-- On total failure: try to safely return home, then report failure -->
+      <Sequence>
+        <ForceSuccess>
+          <SubTree ID="MoveToHomePhase" _autoremap="true" />
+        </ForceSuccess>
+        <AlwaysFailure />
+      </Sequence>
+    </Fallback>
+  </BehaviorTree>
+
+  <!-- ============ MISSION ============ -->
+  <BehaviorTree ID="RunPickPlaceMission">
+    <Sequence>
+      <SetBlackboard output_key="error_state" value="None" />
+      <!-- Objects rejected in a previous run become eligible again -->
+      <ClearExcludedObjects excluded_objects="{excluded_objects}" />
+      <SubTree ID="MoveToHomePhase" _autoremap="true" />
+      <Sleep msec="3000" />
+      <Fallback>
+        <SubTree ID="PickPlaceLoop" _autoremap="true" />
+        <SubTree ID="IsLoopExitClean" _autoremap="true" />
+      </Fallback>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- ============ MAIN LOOP ============ -->
+  <BehaviorTree ID="PickPlaceLoop">
+    <KeepRunningUntilFailure>
+      <Sequence>
+        <!-- Holds here (RUNNING) while the tree manager's pause topic is true -->
+        <PauseGate />
+        <SubTree ID="MoveToHomePhase" _autoremap="true" />
+        <SubTree ID="PerceptionAndCompute" _autoremap="true" />
+        <!-- Recover-or-skip: never fails the loop for a bad object -->
+        <SubTree ID="PickWithRecovery" _autoremap="true" />
+        <!-- Only run place if pick actually succeeded -->
+        <SubTree ID="PlaceIfPicked" _autoremap="true" />
+      </Sequence>
+    </KeepRunningUntilFailure>
+  </BehaviorTree>
+
+  <!-- Decide if loop exit was a clean stop vs a real error -->
+  <BehaviorTree ID="IsLoopExitClean">
+    <Switch2 variable="{error_state}" case_1="MoveFailed" case_2="EEFailed">
+      <AlwaysFailure />
+      <AlwaysFailure />
+      <AlwaysSuccess />
+    </Switch2>
+  </BehaviorTree>
+
+  <!-- ============ PERCEPTION + GRASP COMPUTE ============ -->
+  <!-- If the selected object is out of the workspace, ComputeGraspPose adds it to
+       {excluded_objects} and fails; the retry re-runs perception, which now asks
+       the detection server for a different object. -->
+  <BehaviorTree ID="PerceptionAndCompute">
+    <RetryUntilSuccessful num_attempts="-1">
+      <Sequence>
+        <SubTree ID="Perception" _autoremap="true" />
+        <ComputeGraspPose detected_object="{detected_object}"
+          excluded_objects="{excluded_objects}"
+          pick_pose="{pick_pose}"
+          pre_pick_pose="{pre_pick_pose}"
+          place_pose="{place_pose}"
+          pre_place_pose="{pre_place_pose}"
+          rescan_pose="{rescan_pose}"
+          grasp_type="{grasp_type}"
+          current_class_id="{current_class_id}"
+          current_class_name="{current_class_name}" />
+      </Sequence>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <BehaviorTree ID="Perception">
+    <RetryUntilSuccessful num_attempts="-1">
+      <Delay delay_msec="150">
+        <CheckPoseConsistency service_name="{detect_object_service}"
+          stable_object_pose="{detected_object}"
+          excluded_objects="{excluded_objects}"
+          use_prior="false" />
+      </Delay>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <BehaviorTree ID="PerceptionWithPrior">
+    <RetryUntilSuccessful num_attempts="-1">
+      <Delay delay_msec="150">
+        <CheckPoseConsistency service_name="{detect_object_service}"
+          stable_object_pose="{detected_object}"
+          use_prior="true"
+          prior_object="{detected_object}" />
+      </Delay>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <!-- ============ PICK WITH RECOVERY ============ -->
+  <!-- Returns SUCCESS if picked (sets pick_result=Ok),
+       returns SUCCESS-with-skip if unrecoverable (sets pick_result=Skip),
+       returns FAILURE only for fatal MoveFailed -->
+  <BehaviorTree ID="PickWithRecovery">
+    <Fallback>
+      <!-- 1) First try: normal pick -->
+      <Sequence>
+        <SubTree ID="TryPick" _autoremap="true" />
+        <SetBlackboard output_key="pick_result" value="Ok" />
+      </Sequence>
+      <!-- 2) Recovery based on the latched failure reason -->
+      <Sequence>
+        <SetBlackboard output_key="pick_error" value="{error_state}" />
+        <SubTree ID="HandlePickError" _autoremap="true" />
+      </Sequence>
+    </Fallback>
+  </BehaviorTree>
+
+  <BehaviorTree ID="TryPick">
+    <Sequence>
+      <SetBlackboard output_key="error_state" value="None" />
+      <SubTree ID="PickPhase" _autoremap="true" />
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- MoveFailed -> fatal (FAILURE, stops loop).
+       EEFailed   -> rescan once; if rescan also fails, skip object (SUCCESS). -->
+  <BehaviorTree ID="HandlePickError">
+    <Switch2 variable="{pick_error}" case_1="MoveFailed" case_2="EEFailed">
+      <!-- case_1: MoveFailed -> fatal -->
+      <AlwaysFailure />
+      <!-- case_2: EEFailed -> rescan-once-or-skip -->
+      <SubTree ID="RescanOnceOrSkip" _autoremap="true" />
+      <!-- default: unknown error -> fatal -->
+      <AlwaysFailure />
+    </Switch2>
+  </BehaviorTree>
+
+  <!-- Try rescan+retry exactly once. If it fails, mark object as skipped
+       and return SUCCESS so the loop moves on to the next cycle.
+       Exception: a MoveFailed during the retry stays fatal (same rule as the
+       first attempt) and propagates FAILURE instead of being demoted to Skip. -->
+  <BehaviorTree ID="RescanOnceOrSkip">
+    <Fallback>
+      <Sequence>
+        <SubTree ID="RescanAndRetryPick" _autoremap="true" />
+        <SetBlackboard output_key="pick_result" value="Ok" />
+      </Sequence>
+      <!-- Rescan retry failed -> give up on THIS object, keep the mission alive -->
+      <Sequence>
+        <ScriptCondition code="error_state != 'MoveFailed'" />
+        <SetBlackboard output_key="pick_result" value="Skip" />
+        <SetBlackboard output_key="error_state" value="None" />
+      </Sequence>
+    </Fallback>
+  </BehaviorTree>
+
+  <!-- Rescan + single retry pick (runs ONCE by design, no retry wrapper) -->
+  <BehaviorTree ID="RescanAndRetryPick">
+    <Sequence>
+      <SetBlackboard output_key="error_state" value="None" />
+      <SubTree ID="MoveToRescan" _autoremap="true" />
+      <Timeout msec="10000">
+        <SubTree ID="PerceptionWithPrior" _autoremap="true" />
+      </Timeout>
+      <UpdateGraspPoseSingle detected_object="{detected_object}"
+        excluded_objects="{excluded_objects}"
+        target_class_id="{current_class_id}"
+        target_pick_pose="{pick_pose}"
+        match_distance_threshold="0.05"
+        pick_pose="{pick_pose}"
+        pre_pick_pose="{pre_pick_pose}"
+        place_pose="{place_pose}"
+        pre_place_pose="{pre_place_pose}"
+        rescan_pose="{rescan_pose}" />
+      <SubTree ID="PickPhase" _autoremap="true" />
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Only place if we actually have an object in hand.
+       The go-home branch is guarded by pick_result == 'Skip' so a FAILED
+       PlacePhase (e.g. MoveFailed en route to the bin) propagates FAILURE
+       and stops the loop instead of being silently swallowed. -->
+  <BehaviorTree ID="PlaceIfPicked">
+    <Fallback>
+      <Sequence>
+        <ScriptCondition code="pick_result == 'Ok'" />
+        <SubTree ID="PlacePhase" _autoremap="true" />
+      </Sequence>
+      <!-- pick_result == 'Skip' -> skip place, go home, continue loop -->
+      <Sequence>
+        <ScriptCondition code="pick_result == 'Skip'" />
+        <SubTree ID="MoveToHomePhase" _autoremap="true" />
+      </Sequence>
+    </Fallback>
+  </BehaviorTree>
+
+</root>

@@ -1,0 +1,37 @@
+# Enable synchronization between multiple streams (e.g., depth + color)
+enable_sync: true
+publish_tf: true
+tf_publish_rate: 0.0
+
+# Enable depth-to-color alignment (depth image pixels align with the color image)
+align_depth.enable: true
+
+# Perform an initial hardware reset when starting the camera node
+initial_reset: true
+
+# Depth stream resolution and frame rate: width x height x fps
+depth_module.depth_profile: 640x480x15
+
+# Disable infrared streams to save bandwidth
+enable_infra1: false
+enable_infra2: false
+
+# Format: YUYV to save bandwidth
+# Resolution: 1920x1080 @ 6fps to reduce bandwidth
+rgb_camera.color_profile: 640x480x15
+rgb_camera.color_format: YUYV
+rgb_camera.enable_auto_exposure: false
+
+# Output point cloud in ordered (2D grid) format
+# true  -> Keep pixel-to-point mapping (width × height)
+# false -> Unordered, removing invalid points to reduce data size
+
+# Allow points without texture (color) to remain in the point cloud
+# true  -> Keep all valid depth points, even without color
+# false -> Remove points without texture mapping
+pointcloud.enable: false
+pointcloud.ordered_pc: false
+pointcloud.allow_no_texture_points: false
+
+# Time (in seconds) to wait before attempting to reconnect after device loss
+reconnect_timeout: 6.0

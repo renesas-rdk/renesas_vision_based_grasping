@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>rzv_vision_based_grasping</name>
+  <version>0.0.1</version>
+  <description>Application layer for grasp demos</description>
+
+  <maintainer email="nghia.huynh.zy@bp.renesas.com">Nghia Huynh</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rzv_model</depend>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- Everything behavior_bringup.launch.py starts -->
+  <exec_depend>behavior_tree_engine</exec_depend>
+  <exec_depend>behavior_tree_manager</exec_depend>
+  <exec_depend>grasp_bt_plugins</exec_depend>
+  <exec_depend>pick_place_module</exec_depend>
+  <exec_depend>arm_move_to_pose_server</exec_depend>
+  <exec_depend>arm_speed_server</exec_depend>
+  <exec_depend>end_effector_control_server</exec_depend>
+  <exec_depend>get_object_pose_server</exec_depend>
+  <exec_depend>plan_trajectory_server</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

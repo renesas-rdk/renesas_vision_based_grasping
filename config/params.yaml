@@ -1,0 +1,228 @@
+bt_engine:
+  ros__parameters:
+    stack_name: Vision-Based Grasping Stack
+    tree_package: rzv_vision_based_grasping
+    main_tree: MainTree.xml
+    tick_period_ms: 100
+
+    module_plugin:
+      - "pick_place_module/PickPlaceModule"
+    plugin_libraries:
+      - "grasp_bt_plugins"
+
+    # ============ MODULE PARAMS ============
+    pick_place_module:
+      robot:
+        motion:
+          speed:
+            high: 25.0
+            low: 25.0
+          tolerance:
+            position: 0.005
+            orientation: 0.1
+          timeout:
+            move: 15.0
+        gripper:
+          open:
+            position: 0.08
+            limit: 0.1
+          close:
+            position: 0.03
+            limit: 0.005
+          home:
+            position: 0.00
+          parameterization:
+            step: 0.001
+            time: 0.2
+          force: 1.0
+          settle_time: 0.5
+          # Per-object, per-finger grip force (grams) for the force EEF server's mode-1 HOLD,
+          # mapped into the action goal's hold_force[]. A value > 0.5 g force-controls that
+          # finger (mode 1); <= 0.5 g leaves it in mode-0. thumb_proximal_yaw stays mode-0 always.
+          force_threshold:
+            carrot:
+              thumb_proximal_yaw_joint: 0.0
+              thumb_proximal_pitch_joint: 300.0
+              index_proximal_joint: 300.0
+              middle_proximal_joint: 300.0
+              ring_proximal_joint: 300.0
+              pinky_proximal_joint: 300.0
+            coke:
+              thumb_proximal_yaw_joint: 0.0
+              thumb_proximal_pitch_joint: 100.0
+              index_proximal_joint: 100.0
+              middle_proximal_joint: 100.0
+              ring_proximal_joint: 100.0
+              pinky_proximal_joint: 100.0
+            egg:
+              thumb_proximal_yaw_joint: 0.0
+              thumb_proximal_pitch_joint: 80.0
+              index_proximal_joint: 80.0
+              middle_proximal_joint: 80.0
+              ring_proximal_joint: 0.0
+              pinky_proximal_joint: 0.0
+            pp_cup:
+              thumb_proximal_yaw_joint: 0.0
+              thumb_proximal_pitch_joint: 80.0
+              index_proximal_joint: 80.0
+              middle_proximal_joint: 80.0
+              ring_proximal_joint: 0.0
+              pinky_proximal_joint: 0.0
+            sponge:
+              thumb_proximal_yaw_joint: 0.0
+              thumb_proximal_pitch_joint: 100.0
+              index_proximal_joint: 100.0
+              middle_proximal_joint: 100.0
+              ring_proximal_joint: 0.0
+              pinky_proximal_joint: 0.0
+            default:
+              thumb_proximal_yaw_joint: 0.0
+              thumb_proximal_pitch_joint: 100.0
+              index_proximal_joint: 100.0
+              middle_proximal_joint: 100.0
+              ring_proximal_joint: 0.0
+              pinky_proximal_joint: 0.0
+        poses:
+          home:
+            frame_id: "base_link"
+            position: [0.14, 0.0, 0.1]
+            orientation: [0.0, 0.94, 0.0, -0.35]
+      error_state: "ok"
+
+    grasp_bt_plugins:
+      # Action / service names
+      move_to_pose_action: "/move_to_pose"
+      end_effector_action: "/gripper_action"
+      set_end_effector_speed_service: "/set_arm_speed"
+      detect_object_service: "/grasp/get_poses"
+
+      # # Workspace limits (m)
+      # workspace_x_min: 0.25
+      # workspace_x_max: 0.6
+      # workspace_y_min: -0.3
+      # workspace_y_max: 0.3
+      # workspace_z_min: 0.005
+      # workspace_z_max: 0.15
+
+      # Workspace limits (m)
+      workspace_x_min: 0.0
+      workspace_x_max: 0.6
+      workspace_y_min: -0.3
+      workspace_y_max: 0.3
+      workspace_z_min: -0.1
+      # z_max must cover the highest planned waypoint: ComputeGraspPose rejects the
+      # whole object if ANY of pick/pre_pick/place/pre_place/rescan is outside the
+      # box, and pre_place = place_pose_z + grasp_approach_height (0.1 + 0.1 = 0.2).
+      workspace_z_max: 0.25
+
+      # Grasp geometry
+      grasp_approach_height: 0.1
+      grasp_retreat_distance: 0.05
+      grasp_max_depth: 0.05
+
+      # Place pose (drop bin)
+      place_pose_x: 0.3
+      place_pose_y: -0.25
+      place_pose_z: 0.1
+
+      # Grasp profiles
+      grasp_profile_names: ["carrot", "coke", "sponge", "pp_cup", "egg"]
+      grasp_profile_types:
+        [
+          "full_hand",
+          "full_hand",
+          "three_fingers",
+          "three_fingers",
+          "three_fingers",
+        ]
+      grasp_profile_height_ratios: [0.50, 0.50, 0.60, 0.40, 0.50]
+      grasp_profile_default_type: "three_fingers"
+      grasp_profile_default_ratio: 0.5
+
+# ====== EXECUTE LAYER ======
+plan_trajectory_server_node:
+  ros__parameters:
+    # Joint dynamic limits (6 DoF)
+    max_joint_vel: [1.0, 1.0, 1.5, 2.5, 2.5, 3.0]
+    max_joint_acc: [2.0, 2.0, 3.0, 5.0, 5.0, 6.0]
+    max_joint_jerk: [10.0, 10.0, 15.0, 25.0, 25.0, 30.0]
+
+    joint_lower_limits: [-2.618, 0.0, -2.967, -1.745, -1.22, -2.0944]
+    joint_upper_limits: [2.618, 3.14, 0.0, 1.745, 1.22, 2.0944]
+
+    # Per-profile scale factors (multiply default limits)
+    scale.direct.vel: 1.0 # joint-space, fastest
+    scale.direct.acc: 1.0
+    scale.direct.jerk: 1.0
+
+    scale.linear.vel: 0.3 # slow approach for precision
+    scale.linear.acc: 0.2
+    scale.linear.jerk: 0.2
+
+    # Path sampling
+    arc_samples: 6
+    linear_samples: 4
+    rotate_only_samples: 8
+    approach_samples: 4
+    transit_lift_z: 0.1
+
+    # Time parameterization
+    publish_hz: 100
+    passthrough_seg_duration: 0.5
+    passthrough_safety_factor: 0.95
+
+    # IK
+    base_link: "base_link"
+    tip_link: "tcp"
+    ik_timeout: 0.01
+    ik_epsilon: 1.0e-5
+    ik_solve_type: "Distance"
+
+    # Topics
+    joint_trajectory_topic: "/joint_trajectory_controller/joint_trajectory"
+    path_frame_id: "base_link"
+
+get_object_pose_server:
+  ros__parameters:
+    track_object_pose_service_name: "/grasp/get_poses"
+
+    # Depth source
+    depth_mode: "aligned" # "aligned" or "raw"
+    depth_topic: "/camera/camera/aligned_depth_to_color/image_raw" #/camera/camera/aligned_depth_to_color/image_raw or /camera/camera/depth/image_rect_raw
+    color_camera_info_topic: "/camera/camera/color/camera_info"
+    depth_camera_info_topic: "/camera/camera/depth/camera_info"
+    extrinsics_topic: "/camera/camera/extrinsics/depth_to_color"
+    depth_scale: 0.001
+    depth_min: 0.1
+    depth_max: 10.0
+
+# End-effector control servers (force + no_force). behavior_bringup.launch.py passes this file
+# to whichever server it starts, so action_name here is what the server actually advertises —
+# it MUST match the BT's end_effector_action (grasp_bt_plugins.end_effector_action above).
+# Other tunable force params (force ceilings, contact_force_g, width thresholds...) live as
+# defaults in end_effector_control_action_server_force.cpp.
+end_effector_control_action_server_force:
+  ros__parameters:
+    action_name: "/gripper_action"
+    mapping_package: "dexhand_utils"
+    mapping_config_file: "rh56e2_gripper_joint_mapping.yaml"
+
+end_effector_control_action_server_no_force:
+  ros__parameters:
+    action_name: "/gripper_action"
+    mapping_package: "dexhand_utils"
+    mapping_config_file: "rh2_gripper_joint_mapping.yaml"
+
+move_to_pose_action_server:
+  ros__parameters:
+    action_name: "/move_to_pose"
+    plan_trajectory_service_name: "/plan_path"
+    base_frame: "base_link"
+    tcp_frame: "tcp"
+    tf_timeout: 0.1
+    joint_command_topic: "/agilex_piper_joint_position_controller/commands"
+
+arm_speed_server:
+  ros__parameters:
+    service_name: "/set_arm_speed"
+    dynamic_interface_topic: "/dynamic_interface"
