@@ -10,6 +10,20 @@
   <depend>rzv_model</depend>
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <!-- Python launch framework used by both launch files -->
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>launch_xml</exec_depend>
+  <exec_depend>lifecycle_msgs</exec_depend>
+
+  <!-- Everything perception_realsense_camera.launch.py starts or includes -->
+  <exec_depend>realsense2_camera</exec_depend>
+  <exec_depend>rzv_soft_objects_detection</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
+  <exec_depend>foxglove_keypoint_publisher</exec_depend>
+  <exec_depend>ros_gst_image_bridge</exec_depend>
+
   <!-- Everything behavior_bringup.launch.py starts -->
   <exec_depend>behavior_tree_engine</exec_depend>
   <exec_depend>behavior_tree_manager</exec_depend>

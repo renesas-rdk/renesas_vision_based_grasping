@@ -82,6 +82,44 @@ come from the `pick_place_module` plugin, not this file.
 
 ## Usage
 
+### Build
+
+`rzv_vision_based_grasping` is hardware-neutral, so its package dependencies
+do not select a particular arm-and-hand assembly. Consequently, building only
+`--packages-up-to rzv_vision_based_grasping` does not install either hand's
+packages. Build the application together with the assembly for the hardware
+that will be used.
+
+For the Piper arm + Inspire RH56E2 hand:
+
+```bash
+cross-colcon-build --packages-up-to \
+  rzv_vision_based_grasping \
+  piper_arm_inspire_rh56e2_hand_bringup
+```
+
+For the Piper arm + Ruiyan RH2 hand:
+
+```bash
+cross-colcon-build --packages-up-to \
+  rzv_vision_based_grasping \
+  piper_arm_ruiyan_hand_bringup \
+  ruiyan_rh2_hand_bringup
+```
+
+The standalone `ruiyan_rh2_hand_bringup` package is included because it
+installs the `ruiyan_rh2_init.sh` CAN initialization script used below. A full
+`cross-colcon-build` also builds both hardware variants, but is unnecessary
+when only one hand is deployed.
+
+After deploying the `install/` tree to the target, install binary runtime
+dependencies declared by the installed package manifests, such as
+`foxglove_bridge`:
+
+```bash
+rosdep install --from-paths ./install/*/share --ignore-src -r -y
+```
+
 Source the workspace install before launching:
 
 ```bash
