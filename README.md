@@ -172,6 +172,47 @@ Detections are published on `/yolox_soft_objects_detection/bounding_box`
 | `stream_bitrate` | `4000` | x264enc target bitrate in kbps. |
 | `stream_keyframe_interval` | `6` | x264enc key-int-max in frames; lower gives a faster Foxglove join at the cost of bitrate. |
 
+#### RealSense fails with `VIDIOC_QBUF`
+
+On an RZ/V2H target, errors such as the following usually mean that the
+`uvcvideo` module is using the DMA-BUF allocator required by the generic USB
+camera GStreamer pipeline, which is incompatible with Intel RealSense:
+
+```text
+xioctl(VIDIOC_QBUF) failed Last Error: Invalid argument
+Failed to resolve request. Request: Z16 640x480
+```
+
+Check the active allocator:
+
+```bash
+cat /sys/module/uvcvideo/parameters/allocators
+```
+
+If it reports `1`, stop the perception launch and reload `uvcvideo` with the
+RealSense-compatible allocator. Also update the persistent setting so that a
+reboot does not restore the incompatible value:
+
+```bash
+echo 'options uvcvideo allocators=0' | \
+  sudo tee /etc/modprobe.d/rzv2h-uvcvideo.conf
+sudo modprobe -r uvcvideo
+sudo modprobe uvcvideo allocators=0
+cat /sys/module/uvcvideo/parameters/allocators
+```
+
+The final command must report `0`. If `modprobe -r` reports that the module is
+in use, stop every process using `/dev/video*` before retrying. Relaunch
+perception and confirm that both streams produce frames:
+
+```bash
+ros2 topic echo --once /camera/camera/color/image_raw
+ros2 topic echo --once /camera/camera/depth/image_rect_raw
+```
+
+A warning that `~/.realsense-config.json` is missing is non-fatal when the
+launch subsequently loads this package's JSON preset from `config/realsense/`.
+
 ### Behavior Layer
 
 Starts the execute-layer servers, the tree manager, and the BT engine.
