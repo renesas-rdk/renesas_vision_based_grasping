@@ -7,7 +7,7 @@
   <maintainer email="nghia.huynh.zy@bp.renesas.com">Nghia Huynh</maintainer>
   <license>Apache-2.0</license>
 
-  <depend>rzv_model</depend>
+  <depend condition="$PRODUCT == 'V2H'">rzv_model</depend>
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <!-- Python launch framework used by both launch files -->
@@ -19,10 +19,12 @@
 
   <!-- Everything perception_realsense_camera.launch.py starts or includes -->
   <exec_depend>realsense2_camera</exec_depend>
-  <exec_depend>rzv_soft_objects_detection</exec_depend>
+  <exec_depend condition="$PRODUCT == 'V2H'">rzv_soft_objects_detection</exec_depend>
+  <!-- R-Car V4H detector used by perception_realsense_camera_rcar.launch.py -->
+  <exec_depend condition="$PRODUCT == 'V4H'">rcar_object_detection</exec_depend>
   <exec_depend>foxglove_bridge</exec_depend>
   <exec_depend>foxglove_keypoint_publisher</exec_depend>
-  <exec_depend>ros_gst_image_bridge</exec_depend>
+  <exec_depend condition="$PRODUCT == 'V2H'">ros_gst_image_bridge</exec_depend>
 
   <!-- Everything behavior_bringup.launch.py starts -->
   <exec_depend>behavior_tree_engine</exec_depend>
