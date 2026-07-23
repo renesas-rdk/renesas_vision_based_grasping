@@ -1,7 +1,7 @@
 bt_engine:
   ros__parameters:
     stack_name: Vision-Based Grasping Stack
-    tree_package: rzv_vision_based_grasping
+    tree_package: renesas_vision_based_grasping
     main_tree: MainTree.xml
     tick_period_ms: 100
 

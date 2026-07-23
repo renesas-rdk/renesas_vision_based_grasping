@@ -84,9 +84,9 @@ come from the `pick_place_module` plugin, not this file.
 
 ### Build
 
-`rzv_vision_based_grasping` is hardware-neutral, so its package dependencies
+`renesas_vision_based_grasping` is hardware-neutral, so its package dependencies
 do not select a particular arm-and-hand assembly. Consequently, building only
-`--packages-up-to rzv_vision_based_grasping` does not install either hand's
+`--packages-up-to renesas_vision_based_grasping` does not install either hand's
 packages. Build the application together with the assembly for the hardware
 that will be used.
 
@@ -94,7 +94,7 @@ For the Piper arm + Inspire RH56E2 hand:
 
 ```bash
 cross-colcon-build --packages-up-to \
-  rzv_vision_based_grasping \
+  renesas_vision_based_grasping \
   piper_arm_inspire_rh56e2_hand_bringup
 ```
 
@@ -102,7 +102,7 @@ For the Piper arm + Ruiyan RH2 hand:
 
 ```bash
 cross-colcon-build --packages-up-to \
-  rzv_vision_based_grasping \
+  renesas_vision_based_grasping \
   piper_arm_ruiyan_hand_bringup \
   ruiyan_rh2_hand_bringup
 ```
@@ -157,7 +157,7 @@ the YOLOX detector, the Foxglove bridge, and the visualization/streaming
 nodes.
 
 ```bash
-ros2 launch rzv_vision_based_grasping perception_realsense_camera.launch.py
+ros2 launch renesas_vision_based_grasping perception_realsense_camera.launch.py
 ```
 
 Detections are published on `/yolox_soft_objects_detection/bounding_box`
@@ -220,13 +220,13 @@ Starts the execute-layer servers, the tree manager, and the BT engine.
 For the Inspire RH56E2 hand, use:
 
 ```bash
-ros2 launch rzv_vision_based_grasping behavior_bringup.launch.py
+ros2 launch renesas_vision_based_grasping behavior_bringup.launch.py
 ```
 
 For the Ruiyan RH2 hand, use:
 
 ```bash
-ros2 launch rzv_vision_based_grasping behavior_bringup.launch.py eef_control_mode:=no_force
+ros2 launch renesas_vision_based_grasping behavior_bringup.launch.py eef_control_mode:=no_force
 ```
 
 | Argument | Default | Description |
@@ -286,7 +286,7 @@ ros2 service call /bt/tree_control bt_interfaces/srv/TreeControl "{command: stop
 server and the BT engine by `behavior_bringup.launch.py`.
 
 The `bt_engine:` section holds the engine settings (`tree_package:
-rzv_vision_based_grasping`, `main_tree: MainTree.xml`, `tick_period_ms: 100`,
+renesas_vision_based_grasping`, `main_tree: MainTree.xml`, `tick_period_ms: 100`,
 `module_plugin: pick_place_module/PickPlaceModule`, `plugin_libraries:
 grasp_bt_plugins`) plus the nested plugin parameters:
 

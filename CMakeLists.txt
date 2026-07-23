@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(rzv_vision_based_grasping)
+project(renesas_vision_based_grasping)
 
 find_package(ament_cmake REQUIRED)
 

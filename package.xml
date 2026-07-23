@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>rzv_vision_based_grasping</name>
+  <name>renesas_vision_based_grasping</name>
   <version>0.0.1</version>
   <description>Application layer for grasp demos</description>
 

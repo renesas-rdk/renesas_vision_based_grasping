@@ -34,7 +34,7 @@ def launch_setup(context, *args, **kwargs):
     """
     Setup function to evaluate launch configurations at runtime.
     """
-    vision_based_grasping_pkg = get_package_share_directory("rzv_vision_based_grasping")
+    vision_based_grasping_pkg = get_package_share_directory("renesas_vision_based_grasping")
 
     realsense_ros_pkg = get_package_share_directory("realsense2_camera")
 
