@@ -62,9 +62,6 @@ def launch_setup(context, *args, **kwargs):
             name="end_effector_control_action_server_no_force",
             output="screen",
             parameters=[params_file],
-            remappings=[
-                ("/gripper_command", "/gripper_command"),
-            ],
         )
     else:  # "force" (default)
         end_effector_control_server_node = Node(
@@ -74,7 +71,6 @@ def launch_setup(context, *args, **kwargs):
             output="screen",
             parameters=[params_file],
             remappings=[
-                ("/gripper_command", "/gripper_command"),
                 (
                     "force_threshold_commands",
                     "/inspire_rh56e2_hand_force_threshold_controller/commands",
@@ -153,7 +149,7 @@ def launch_setup(context, *args, **kwargs):
     # grasp_bt_plugins params, all nested there) binds to it. Its 10 Hz tick
     # timer is created in on_activate, so — unlike a plain Node — it does NOT
     # start ticking on its own: the launch drives CONFIGURE (BTEngine builds
-    # the tree from params.yaml); ACTIVATE (start ticking) comes from the game
+    # the tree from params.yaml); ACTIVATE (start ticking) comes from the tree
     # manager's 'start' command. Delayed 10 s so the execute-layer servers
     # advertise their actions/services first.
     bt_engine_node = LifecycleNode(

@@ -16,19 +16,12 @@ depth_module.depth_profile: 640x480x15
 enable_infra1: false
 enable_infra2: false
 
-# Format: YUYV to save bandwidth
-# Resolution: 1920x1080 @ 6fps to reduce bandwidth
+# Color stream: 640x480 @ 15 fps, YUYV format to save USB bandwidth
 rgb_camera.color_profile: 640x480x15
 rgb_camera.color_format: YUYV
 rgb_camera.enable_auto_exposure: false
 
-# Output point cloud in ordered (2D grid) format
-# true  -> Keep pixel-to-point mapping (width × height)
-# false -> Unordered, removing invalid points to reduce data size
-
-# Allow points without texture (color) to remain in the point cloud
-# true  -> Keep all valid depth points, even without color
-# false -> Remove points without texture mapping
+# Point cloud disabled: the demo computes 3D poses from the aligned depth image
 pointcloud.enable: false
 pointcloud.ordered_pc: false
 pointcloud.allow_no_texture_points: false

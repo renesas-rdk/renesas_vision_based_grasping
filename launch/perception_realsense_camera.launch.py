@@ -78,7 +78,6 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(yolox_soft_objects_detection_node)
 
-
     # Add foxglove keypoint publisher node for bounding box visualization
     pkg_dir = get_package_share_directory('foxglove_keypoint_publisher')
     pose_config_path = os.path.join(pkg_dir, 'config/poses/bounding_box.yaml')
@@ -99,7 +98,7 @@ def launch_setup(context, *args, **kwargs):
     )
 
     nodes.append(foxglove_bbox_publisher_node)
-    
+
     # Add foxglove bridge launch file to the launch description
     foxglove_bridge_node = IncludeLaunchDescription(
         FrontendLaunchDescriptionSource(foxglove_bridge_launch)
@@ -255,4 +254,3 @@ def generate_launch_description():
             OpaqueFunction(function=launch_setup),
         ]
     )
- 
