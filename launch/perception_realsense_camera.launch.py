@@ -41,10 +41,6 @@ def launch_setup(context, *args, **kwargs):
     realsense_config_file = os.path.join(
         vision_based_grasping_pkg, "config/realsense/realsense_config.yaml"
     )
-
-    camera_preset_file = os.path.join(
-        vision_based_grasping_pkg, "config", "realsense", "camera_preset.json"
-    )
     rs_launch_file = os.path.join(realsense_ros_pkg, "launch", "rs_launch.py")
 
     model_type_arg = context.perform_substitution(
@@ -134,7 +130,6 @@ def launch_setup(context, *args, **kwargs):
                 AnyLaunchDescriptionSource(rs_launch_file),
                 launch_arguments={
                     "config_file": realsense_config_file,
-                    "json_file_path": camera_preset_file,
                 }.items(),
             )
         ],
