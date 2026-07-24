@@ -135,7 +135,7 @@ bt_engine:
           "three_fingers",
           "three_fingers",
         ]
-      grasp_profile_height_ratios: [0.50, 0.50, 0.60, 0.40, 0.50]
+      grasp_profile_height_ratios: [0.50, 0.60, 0.60, 0.40, 0.50]
       grasp_profile_default_type: "three_fingers"
       grasp_profile_default_ratio: 0.5
 
