@@ -34,16 +34,12 @@ def launch_setup(context, *args, **kwargs):
     """
     Setup function to evaluate launch configurations at runtime.
     """
-    vision_based_grasping_pkg = get_package_share_directory("rzv_vision_based_grasping")
+    vision_based_grasping_pkg = get_package_share_directory("renesas_vision_based_grasping")
 
     realsense_ros_pkg = get_package_share_directory("realsense2_camera")
 
     realsense_config_file = os.path.join(
         vision_based_grasping_pkg, "config/realsense/realsense_config.yaml"
-    )
-
-    camera_preset_file = os.path.join(
-        vision_based_grasping_pkg, "config", "realsense", "camera_preset.json"
     )
     rs_launch_file = os.path.join(realsense_ros_pkg, "launch", "rs_launch.py")
 
@@ -82,7 +78,6 @@ def launch_setup(context, *args, **kwargs):
     )
     nodes.append(yolox_soft_objects_detection_node)
 
-
     # Add foxglove keypoint publisher node for bounding box visualization
     pkg_dir = get_package_share_directory('foxglove_keypoint_publisher')
     pose_config_path = os.path.join(pkg_dir, 'config/poses/bounding_box.yaml')
@@ -103,7 +98,7 @@ def launch_setup(context, *args, **kwargs):
     )
 
     nodes.append(foxglove_bbox_publisher_node)
-    
+
     # Add foxglove bridge launch file to the launch description
     foxglove_bridge_node = IncludeLaunchDescription(
         FrontendLaunchDescriptionSource(foxglove_bridge_launch)
@@ -134,7 +129,6 @@ def launch_setup(context, *args, **kwargs):
                 AnyLaunchDescriptionSource(rs_launch_file),
                 launch_arguments={
                     "config_file": realsense_config_file,
-                    "json_file_path": camera_preset_file,
                 }.items(),
             )
         ],
@@ -260,4 +254,3 @@ def generate_launch_description():
             OpaqueFunction(function=launch_setup),
         ]
     )
- 

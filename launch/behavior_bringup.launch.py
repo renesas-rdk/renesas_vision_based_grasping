@@ -35,7 +35,7 @@ import launch.events
 
 def launch_setup(context, *args, **kwargs):
     # Resolve params file (single source of truth)
-    vision_based_grasping_pkg = get_package_share_directory("rzv_vision_based_grasping")
+    vision_based_grasping_pkg = get_package_share_directory("renesas_vision_based_grasping")
     default_params = os.path.join(vision_based_grasping_pkg, "config", "params.yaml")
 
     params_file = LaunchConfiguration("params_file").perform(context) or default_params
@@ -62,9 +62,6 @@ def launch_setup(context, *args, **kwargs):
             name="end_effector_control_action_server_no_force",
             output="screen",
             parameters=[params_file],
-            remappings=[
-                ("/gripper_command", "/gripper_command"),
-            ],
         )
     else:  # "force" (default)
         end_effector_control_server_node = Node(
@@ -74,7 +71,6 @@ def launch_setup(context, *args, **kwargs):
             output="screen",
             parameters=[params_file],
             remappings=[
-                ("/gripper_command", "/gripper_command"),
                 (
                     "force_threshold_commands",
                     "/inspire_rh56e2_hand_force_threshold_controller/commands",
@@ -153,7 +149,7 @@ def launch_setup(context, *args, **kwargs):
     # grasp_bt_plugins params, all nested there) binds to it. Its 10 Hz tick
     # timer is created in on_activate, so — unlike a plain Node — it does NOT
     # start ticking on its own: the launch drives CONFIGURE (BTEngine builds
-    # the tree from params.yaml); ACTIVATE (start ticking) comes from the game
+    # the tree from params.yaml); ACTIVATE (start ticking) comes from the tree
     # manager's 'start' command. Delayed 10 s so the execute-layer servers
     # advertise their actions/services first.
     bt_engine_node = LifecycleNode(
@@ -205,7 +201,7 @@ def generate_launch_description():
                 default_value="",
                 description=(
                     "Optional override path to YAML parameter file. "
-                    "If empty, rzv_vision_based_grasping/config/params.yaml is used."
+                    "If empty, renesas_vision_based_grasping/config/params.yaml is used."
                 ),
             ),
             OpaqueFunction(function=launch_setup),

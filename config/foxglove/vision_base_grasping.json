@@ -290,7 +290,7 @@
       "imageMode": {
         "imageTopic": "/camera/camera/color/image_raw/compressed_video",
         "annotations": {
-          "/hand_inference_timing_visualization": {
+          "/inference_timing_visualization": {
             "visible": true
           },
           "/landmarks_visualization": {

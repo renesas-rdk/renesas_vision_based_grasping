@@ -1,13 +1,20 @@
-# RZ/V Vision-Based Grasping
+# Renesas Vision-Based Grasping
 
 Top-level launch and configuration package for the vision-based pick-and-place
 demo: a Piper arm with a dexterous hand picks objects detected by a RealSense
 camera + YOLOX and drops them in a bin, driven by a BehaviorTree.CPP mission.
 
+The package supports two Renesas targets, selected at build time by the
+`PRODUCT` variable (environment or `-DPRODUCT=...`): **V2H** (RZ/V2H, DRP-AI
+YOLOX detector) and **V4H** (R-Car V4H, `rcar_object_detection` detector).
+CMake fails with an error if `PRODUCT` is unset, and only the perception
+launch file matching the selected platform is installed.
+
 The package wires together:
 
 - RealSense D4xx camera bringup (`realsense2_camera`)
-- YOLOX soft-object detection (`rzv_soft_objects_detection`)
+- YOLOX soft-object detection (`rzv_soft_objects_detection` on V2H,
+  `rcar_object_detection` on V4H)
 - 3D object-pose extraction from detections + aligned depth (`get_object_pose_server`)
 - arm motion servers: pose moves, trajectory planning, speed control
 - force-aware and position-only end-effector (hand) control servers
@@ -21,10 +28,15 @@ The package contains no code of its own — `CMakeLists.txt` only installs
 
 ## Launch Files
 
-| Launch file | Purpose | Foxglove layout |
+| Launch file | Platform | Purpose |
 |---|---|---|
-| `perception_realsense_camera.launch.py` | RealSense camera + YOLOX detection, Foxglove bridge, bounding-box and inference-timing overlays, and H.264 color-image streaming. | `config/foxglove/vision_base_grasping.json` |
-| `behavior_bringup.launch.py` | Execute-layer servers (end-effector, move-to-pose, arm speed, object pose, trajectory planning), tree manager, and BT engine. | — |
+| `perception_realsense_camera.launch.py` | V2H | RealSense camera + YOLOX detection (DRP-AI), Foxglove bridge, bounding-box and inference-timing overlays, and H.264 color-image streaming. |
+| `perception_realsense_camera_rcar.launch.py` | V4H | Same pipeline with the detector swapped to `rcar_object_detection` and the H.264 streaming node dropped. Detection topics keep the `/yolox_soft_objects_detection/*` names so the behavior layer works unchanged. |
+| `behavior_bringup.launch.py` | both | Execute-layer servers (end-effector, move-to-pose, arm speed, object pose, trajectory planning), tree manager, and BT engine. |
+
+Only the perception launch file matching the build-time `PRODUCT` is
+installed. Per-platform Foxglove layouts live in `config/foxglove/` (see the
+Foxglove section).
 
 ## Behavior Tree
 
@@ -74,19 +86,26 @@ come from the `pick_place_module` plugin, not this file.
 | `end_effector_control_server` | `/gripper_action` (force and no-force executables) |
 | `get_object_pose_server` | `/grasp/get_poses` service (detections + depth -> 3D poses) |
 | `plan_trajectory_server` | `/plan_path` trajectory planning |
-| `rzv_model` | DRP-AI model files for YOLOX |
+| `rzv_model` | DRP-AI model files for YOLOX (V2H only) |
 | `realsense2_camera` | camera bringup included by the perception launch |
-| `rzv_soft_objects_detection` | YOLOX soft-object model node |
+| `rzv_soft_objects_detection` | YOLOX soft-object model node (V2H only) |
+| `rcar_object_detection` | R-Car YOLOX detector node (V4H only) |
 | `foxglove_keypoint_publisher`, `foxglove_bridge` | overlay topics and Foxglove WebSocket bridge |
-| `ros_gst_image_bridge` | H.264 `CompressedVideo` stream of the color image |
+| `ros_gst_image_bridge` | H.264 `CompressedVideo` stream of the color image (V2H only) |
+
+The platform-specific rows are declared in `package.xml` with
+`condition="$PRODUCT == '...'"`, so rosdep resolution also follows the
+selected platform.
 
 ## Usage
 
 ### Build
 
-`rzv_vision_based_grasping` is hardware-neutral, so its package dependencies
+The `PRODUCT` variable is exported by default in the cross-compilation environment, so `cross-colcon-build` does not require `-DPRODUCT=...` on the command line.
+
+`renesas_vision_based_grasping` is hardware-neutral, so its package dependencies
 do not select a particular arm-and-hand assembly. Consequently, building only
-`--packages-up-to rzv_vision_based_grasping` does not install either hand's
+`--packages-up-to renesas_vision_based_grasping` does not install either hand's
 packages. Build the application together with the assembly for the hardware
 that will be used.
 
@@ -94,7 +113,7 @@ For the Piper arm + Inspire RH56E2 hand:
 
 ```bash
 cross-colcon-build --packages-up-to \
-  rzv_vision_based_grasping \
+  renesas_vision_based_grasping \
   piper_arm_inspire_rh56e2_hand_bringup
 ```
 
@@ -102,7 +121,7 @@ For the Piper arm + Ruiyan RH2 hand:
 
 ```bash
 cross-colcon-build --packages-up-to \
-  rzv_vision_based_grasping \
+  renesas_vision_based_grasping \
   piper_arm_ruiyan_hand_bringup \
   ruiyan_rh2_hand_bringup
 ```
@@ -152,16 +171,26 @@ During launch, please enter the password to init the CAN interface of the Piper 
 
 ### Perception
 
-Starts the RealSense camera (config + JSON preset from `config/realsense/`),
-the YOLOX detector, the Foxglove bridge, and the visualization/streaming
-nodes.
+Starts the RealSense camera (configured by
+`config/realsense/realsense_config.yaml`), the platform's YOLOX detector, the
+Foxglove bridge, and the visualization nodes. Detections are published on
+`/yolox_soft_objects_detection/bounding_box`.
+
+On RZ/V2H (confidence threshold `0.7`, IoU threshold `0.45`):
 
 ```bash
-ros2 launch rzv_vision_based_grasping perception_realsense_camera.launch.py
+ros2 launch renesas_vision_based_grasping perception_realsense_camera.launch.py
 ```
 
-Detections are published on `/yolox_soft_objects_detection/bounding_box`
-(confidence threshold `0.7`, IoU threshold `0.45`).
+On R-Car V4H (confidence threshold `0.4`, no H.264 streaming node; the only
+argument is `yolox_model_type`, default `yolox_soft`, a model key in
+`rcar_object_detection`'s `config/models/models_config.yaml`):
+
+```bash
+ros2 launch renesas_vision_based_grasping perception_realsense_camera_rcar.launch.py
+```
+
+Arguments of the RZ/V2H launch:
 
 | Argument | Default | Description |
 |---|---|---|
@@ -210,8 +239,8 @@ ros2 topic echo --once /camera/camera/color/image_raw
 ros2 topic echo --once /camera/camera/depth/image_rect_raw
 ```
 
-A warning that `~/.realsense-config.json` is missing is non-fatal when the
-launch subsequently loads this package's JSON preset from `config/realsense/`.
+A warning that `~/.realsense-config.json` is missing is non-fatal; the camera
+is configured by this package's `config/realsense/realsense_config.yaml`.
 
 ### Behavior Layer
 
@@ -220,13 +249,13 @@ Starts the execute-layer servers, the tree manager, and the BT engine.
 For the Inspire RH56E2 hand, use:
 
 ```bash
-ros2 launch rzv_vision_based_grasping behavior_bringup.launch.py
+ros2 launch renesas_vision_based_grasping behavior_bringup.launch.py
 ```
 
 For the Ruiyan RH2 hand, use:
 
 ```bash
-ros2 launch rzv_vision_based_grasping behavior_bringup.launch.py eef_control_mode:=no_force
+ros2 launch renesas_vision_based_grasping behavior_bringup.launch.py eef_control_mode:=no_force
 ```
 
 | Argument | Default | Description |
@@ -286,7 +315,7 @@ ros2 service call /bt/tree_control bt_interfaces/srv/TreeControl "{command: stop
 server and the BT engine by `behavior_bringup.launch.py`.
 
 The `bt_engine:` section holds the engine settings (`tree_package:
-rzv_vision_based_grasping`, `main_tree: MainTree.xml`, `tick_period_ms: 100`,
+renesas_vision_based_grasping`, `main_tree: MainTree.xml`, `tick_period_ms: 100`,
 `module_plugin: pick_place_module/PickPlaceModule`, `plugin_libraries:
 grasp_bt_plugins`) plus the nested plugin parameters:
 
@@ -307,10 +336,9 @@ end-effector servers, and topics for the move-to-pose and arm-speed servers).
 The `action_name` values there are what the servers actually advertise and
 must match `grasp_bt_plugins.end_effector_action`.
 
-`config/realsense/` holds the camera stream configuration
-(`realsense_config.yaml`: 640x480 @ 15 FPS color YUYV + depth, aligned depth
-enabled, point cloud and infrared disabled) and the JSON camera preset
-(`camera_preset.json`).
+`config/realsense/realsense_config.yaml` holds the camera stream
+configuration: 640x480 @ 15 FPS color YUYV + depth, aligned depth enabled,
+point cloud and infrared disabled.
 
 ## Foxglove
 
@@ -321,18 +349,27 @@ Studio to:
 ws://<target-ip>:8765
 ```
 
-The shipped layout `config/foxglove/vision_base_grasping.json` subscribes to
-the H.264 `CompressedVideo` stream (not the full-rate raw image topic), the
-bounding-box overlay on `/bbox_visualization`, and the inference-timing
-overlay on `/inference_timing_visualization`. The stream carries the camera
-header stamps so video lines up with detection topics on the Foxglove
-timeline.
+Two layouts ship in `config/foxglove/`, one per platform — they differ only
+in the image panel's topic:
+
+| Layout | Platform | Image topic |
+|---|---|---|
+| `vision_base_grasping.json` | V2H | H.264 `CompressedVideo` stream (`/camera/camera/color/image_raw/compressed_video`) |
+| `vision_base_grasping_rcar.json` | V4H | raw color image (`/camera/camera/color/image_raw`; no H.264 stream on V4H) |
+
+Both layouts show the bounding-box overlay (`/bbox_visualization`) and the
+inference-timing overlay (`/inference_timing_visualization`) as annotations on
+the image panel, and provide service-call buttons for `/bt/tree_control`. On
+V2H the stream carries the camera header stamps so video lines up with
+detection topics on the Foxglove timeline.
 
 ## Package Notes
 
 - Build type: `ament_cmake`
-- Installed directories: `launch/`, `config/`, and `trees/`
-- The perception launch sets `TVM_NUM_THREADS=3` for DRP-AI inference
+- Installed directories: `launch/`, `config/`, and `trees/`; the build-time
+  `PRODUCT` variable (V2H/V4H) selects which perception launch file is
+  installed
+- The RZ/V2H perception launch sets `TVM_NUM_THREADS=3` for DRP-AI inference
 - `get_object_pose_server` is launched with
   `LD_PRELOAD=/opt/ros/jazzy/lib/libfastcdr.so.2`: librealsense2 2.58.1's
   `BUILD_ROSBAG2` build path bundles fastcdr v1, which clobbers ROS's fastcdr
