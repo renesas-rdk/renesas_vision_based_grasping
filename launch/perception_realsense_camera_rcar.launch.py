@@ -70,7 +70,7 @@ def launch_setup(context, *args, **kwargs):
     # so the color stream is fed in directly (no relay onto /image_raw_0).
     yolox_soft_objects_detection_node = Node(
         package="rcar_object_detection",
-        executable="yolox_rps_detection",
+        executable="yolox_soft_detection",
         name="yolox_soft_objects_detection",
         parameters=[
             {
