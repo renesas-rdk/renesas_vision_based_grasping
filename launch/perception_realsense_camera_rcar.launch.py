@@ -31,6 +31,7 @@ from launch.actions import (
     GroupAction,
     IncludeLaunchDescription,
     OpaqueFunction,
+    SetEnvironmentVariable,
 )
 from launch.launch_description_sources import (
     AnyLaunchDescriptionSource,
@@ -65,6 +66,9 @@ def launch_setup(context, *args, **kwargs):
     )
 
     nodes = []
+    # Limit TVM to one thread. On R-Car V4H, inference runs on the accelerator,
+    # and each additional TVM worker thread busy-waits on a CPU core.
+    nodes.append(SetEnvironmentVariable("TVM_NUM_THREADS", "1"))
 
     # The R-Car detector consumes its input lanes from the image_topics parameter,
     # so the color stream is fed in directly (no relay onto /image_raw_0).
