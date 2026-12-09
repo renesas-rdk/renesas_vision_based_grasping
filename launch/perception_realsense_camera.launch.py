@@ -23,7 +23,6 @@ from launch.actions import (
     GroupAction,
     IncludeLaunchDescription,
     OpaqueFunction,
-    SetEnvironmentVariable,
 )
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -210,11 +209,9 @@ def launch_setup(context, *args, **kwargs):
 
 
 def generate_launch_description():
-    set_tvm_threads = SetEnvironmentVariable("TVM_NUM_THREADS", "3")
 
     return LaunchDescription(
         [
-            set_tvm_threads,
             DeclareLaunchArgument(  # keep this for CLI access
                 "yolox_model_type",
                 default_value="yolox_soft_objects",

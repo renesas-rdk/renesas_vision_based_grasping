@@ -369,7 +369,6 @@ detection topics on the Foxglove timeline.
 - Installed directories: `launch/`, `config/`, and `trees/`; the build-time
   `PRODUCT` variable (V2H/V4H) selects which perception launch file is
   installed
-- The RZ/V2H perception launch sets `TVM_NUM_THREADS=3` for DRP-AI inference
 - `get_object_pose_server` is launched with
   `LD_PRELOAD=/opt/ros/jazzy/lib/libfastcdr.so.2`: librealsense2 2.58.1's
   `BUILD_ROSBAG2` build path bundles fastcdr v1, which clobbers ROS's fastcdr
